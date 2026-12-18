@@ -9,10 +9,10 @@ from library_app.book_operations import (
 )
 
 from library_app.file_handler import (
+    export_to_csv,
+    import_from_csv,
     load_library,
     save_library,
-    export_to_csv,
-    import_from_csv
 )
 
 from library_app.api_lookup import lookup_book
@@ -41,12 +41,30 @@ def main_menu():
     return choice
 
 
-def main():
-    # Create data directory if it does not exist
-    os.makedirs(DATA_DIR, exist_ok=True)
+def save_changes(books):
+    try:
+        save_library(DATA_FILE, books)
+    except (OSError, ValueError) as error:
+        print(f"Error: Could not save the library: {error}")
+        return False
+    return True
 
-    # Load books when the program starts
-    books = load_library(DATA_FILE)
+
+def main():
+    if not os.path.exists(DATA_FILE):
+        try:
+            save_library(DATA_FILE, [], create_only=True)
+        except FileExistsError:
+            pass
+        except OSError as error:
+            print(f"Error: Could not create the library: {error}")
+            return
+
+    try:
+        books = load_library(DATA_FILE, strict=True)
+    except (ValueError, OSError) as error:
+        print(f"Error: Could not load the library: {error}")
+        return
 
     print(f"\nWelcome! {len(books)} book(s) loaded.")
 
@@ -54,11 +72,9 @@ def main():
         choice = main_menu()
 
         if choice == "1":
-            old_length = len(books)
-            books = add_book(books)
-
-            if len(books) > old_length:
-                save_library(DATA_FILE, books)
+            updated_books = add_book(books.copy(), lookup=lookup_book)
+            if len(updated_books) > len(books) and save_changes(updated_books):
+                books = updated_books
 
         elif choice == "2":
             view_books(books)
@@ -67,24 +83,25 @@ def main():
             search_books(books)
 
         elif choice == "4":
-            old_length = len(books)
-            delete_book(books)
-
-            if len(books) < old_length:
-                save_library(DATA_FILE, books)
+            updated_books = books.copy()
+            delete_book(updated_books)
+            if len(updated_books) < len(books) and save_changes(updated_books):
+                books = updated_books
 
         elif choice == "5":
-            export_to_csv(CSV_FILE, books)
+            try:
+                export_to_csv(books, CSV_FILE)
+            except (OSError, ValueError) as error:
+                print(f"Error: Could not export the library: {error}")
 
         elif choice == "6":
             imported_books = import_from_csv(CSV_FILE)
 
             if imported_books:
-                books.extend(imported_books)
-                save_library(DATA_FILE, books)
-                print(
-                    f"{len(imported_books)} book(s) imported successfully."
-                )
+                updated_books = books + imported_books
+                if save_changes(updated_books):
+                    books = updated_books
+                    print(f"{len(imported_books)} book(s) imported successfully.")
             else:
                 print("No books were imported.")
 
@@ -106,7 +123,6 @@ def main():
                 print("No book information found.")
 
         elif choice == "8":
-            save_library(DATA_FILE, books)
             print("Goodbye!")
             break
 

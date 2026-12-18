@@ -15,7 +15,6 @@ Export the library to a CSV file
 Import books from a CSV file
 (Bonus) Look up a book's details automatically from an online API
 
-
 """
 DEFAULT_HEADERS = {"title": 50, "author": 50, "year": 8, "genre": 20}
 
@@ -66,62 +65,59 @@ def view_books(books):
         return False
     
 
-def add_book(books=None, file_handler=None):
+def add_book(books=None, file_handler=None, *, lookup=None):
     if books is None:
         books = []
 
-    try:
-        title = input("Enter the book's title: ").strip()
-        if not title:
-            raise ValueError("Book title cannot be empty.")
-
-        normalized_title = title.lower()
-
-        # Check within the existing list of books (based on title)
-        if any(
-            str(item.get("title", "")).strip().lower() == normalized_title
-            for item in books
-        ):
-            raise ValueError("This book already exists in the current list.")
-
-        # 2) API check (if applicable)
-        # if api_lookup.lookup_book(title) is not None:
-        #     raise ValueError("This book already exists in API records.")
-
-        # author = input("Enter the book's author: ").strip()
-        # normalized_author = author.lower()
-
-        # Optional: Make the check for identical title + identical author even stricter
-        if any(
-            str(item.get("title", "")).strip().lower() == normalized_title
-            and str(item.get("author", "")).strip().lower() == normalized_author
-            for item in books
-        ):
-            raise ValueError("This book by the same author already exists.")
-
-        publish_year = input("Enter the book's publish year: ").strip()
-        genre = input("Enter the book's genre: ").strip()
-
-        if publish_year:
-            publish_year = int(publish_year)
-
-        book = {
-            "title": title,
-            "author": author,
-            "year": publish_year,
-            "genre": genre,
-        }
-        books.append(book)
-
-        if file_handler is not None:
-            file_handler.file_save(books)
-
-        print("Book added successfully.")
+    title = input("Enter the book's title: ").strip()
+    if not title:
+        print("Validation error: Book title cannot be empty.")
         return books
 
-    except ValueError as e:
-        print(f"Validation error: {e}")
+    normalized_title = title.lower()
+    if any(
+        str(item.get("title", "")).strip().lower() == normalized_title
+        for item in books
+    ):
+        print("Validation error: This book already exists in the current list.")
         return books
+
+    found_book = None
+    if lookup is not None:
+        use_lookup = input("Look up the author and year online? (y/N): ").strip().lower()
+        if use_lookup == "y":
+            found_book = lookup(title)
+            if found_book is None:
+                print("Enter the book details manually.")
+
+    if found_book is not None:
+        author = found_book["author"]
+        publish_year = found_book["year"]
+        print(f"Author: {author}, year: {publish_year}")
+    else:
+        author = input("Enter the book's author: ").strip()
+        while True:
+            year_input = input("Enter the book's publish year: ").strip()
+            try:
+                publish_year = int(year_input)
+                break
+            except ValueError:
+                print("Please enter a valid whole number for the year.")
+
+    genre = input("Enter the book's genre: ").strip()
+    book = {
+        "title": title,
+        "author": author,
+        "year": publish_year,
+        "genre": genre,
+    }
+    books.append(book)
+
+    if file_handler is not None:
+        file_handler.file_save(books)
+
+    print("Book added successfully.")
+    return books
 
 # if __name__ == "__main__" :
 #     books =[
@@ -140,10 +136,6 @@ def add_book(books=None, file_handler=None):
 #         if input("Do you want to exit program (y/n): ").lower == "y" :
 #             break
 #     input("Good bye....")
-
-
-
-
 
 
     #ALTAN:
