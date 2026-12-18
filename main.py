@@ -99,9 +99,7 @@ def main():
 
             if book is not None:
                 print("\nBook found:")
-
-                for key, value in book.items():
-                    print(f"{key}: {value}")
+                view_books([book])
             else:
                 print("No book information found.")
 

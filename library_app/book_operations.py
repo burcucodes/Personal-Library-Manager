@@ -17,7 +17,7 @@ Import books from a CSV file
 
 
 """
-DEFAULT_HEADERS = {"title": 50, "author": 50, "year": 8, "genre": 20}
+DEFAULT_HEADERS = {"title": 40, "author": 40, "year": 8, "genre": 30}
 
 
 def write_header(headers=DEFAULT_HEADERS):
@@ -88,16 +88,16 @@ def add_book(books=None, file_handler=None):
         # if api_lookup.lookup_book(title) is not None:
         #     raise ValueError("This book already exists in API records.")
 
-        # author = input("Enter the book's author: ").strip()
-        # normalized_author = author.lower()
+        author = input("Enter the book's author: ").strip()
+        normalized_author = author.lower()
 
         # Optional: Make the check for identical title + identical author even stricter
-        if any(
-            str(item.get("title", "")).strip().lower() == normalized_title
-            and str(item.get("author", "")).strip().lower() == normalized_author
-            for item in books
-        ):
-            raise ValueError("This book by the same author already exists.")
+        # if any(
+        #     str(item.get("title", "")).strip().lower() == normalized_title
+        #     and str(item.get("author", "")).strip().lower() == normalized_author
+        #     for item in books
+        # ):
+        #     raise ValueError("This book by the same author already exists.")
 
         publish_year = input("Enter the book's publish year: ").strip()
         genre = input("Enter the book's genre: ").strip()
